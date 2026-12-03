@@ -19,3 +19,7 @@ __queuestorage__/
 .idea/
 .DS_Store
 *.log
+
+# Python leftovers
+__pycache__/
+*.pyc
