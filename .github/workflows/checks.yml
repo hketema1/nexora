@@ -1,0 +1,45 @@
+# Runs on every pull request (and on demand) so broken code is caught
+# before it reaches main. Deployments happen in the main_* workflows.
+name: Checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  api:
+    name: API tests (Azure Functions)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm test
+      - name: Every function file loads
+        run: for f in src/functions/*.js src/lib/*.js; do node --check "$f"; done
+
+  frontend:
+    name: Frontend tests and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Smoke test the web server
+        run: |
+          PORT=8123 API_BASE=https://example-functions.azurewebsites.net/api npm start > /tmp/web.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8123/ > /tmp/home.html && break; sleep 1; done
+          grep -q '<div id="root">' /tmp/home.html || { cat /tmp/web.log; exit 1; }
+          curl -sf http://127.0.0.1:8123/config | grep -q 'example-functions.azurewebsites.net/api'
