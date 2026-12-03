@@ -1,0 +1,90 @@
+/* Styles added for the full app. Base design is in styles.css. */
+
+button.nav-item { width: 100%; border: 0; background: transparent; text-align: left; margin-bottom: 4px; font: inherit; font-size: 13px; font-weight: 650; }
+button.nav-item:hover:not(.active) { background: #16234a; color: #fff; }
+.env-dot[data-down="true"] { background: #f08a7e; }
+.service-list { list-style: none; padding: 0; margin: 14px 0 0; font-weight: 500; letter-spacing: 0; font-size: 11px; }
+.service-list li { padding: 3px 0; color: #7284aa; }
+.service-list li::before { content: "○ "; }
+.service-list li[data-on="true"] { color: #b5c3e1; }
+.service-list li[data-on="true"]::before { content: "● "; color: #62d9c3; }
+
+.mobile-nav { display: none; }
+@media (max-width: 720px) {
+  .mobile-nav { display: flex; gap: 6px; padding: 10px 18px; overflow-x: auto; background: #0b1530; }
+  .mobile-nav button { border: 0; border-radius: 8px; padding: 8px 12px; background: #1e2e55; color: #c0cbe0; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .mobile-nav button.active { background: #6689ff; color: #fff; }
+}
+
+.metric-amount.negative { color: #d0453e; }
+.metric-card.primary .metric-sub { max-width: 90%; }
+
+.alerts-panel { margin-bottom: 20px; }
+.alert-list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+.alert-list li { padding: 10px 14px; border-radius: 9px; font-size: 13px; line-height: 1.5; }
+.alert-list li.over { background: #fff1f0; color: #a43e38; border: 1px solid #ffd4d2; }
+.alert-list li.warning { background: #fff7ea; color: #8a5a12; border: 1px solid #fde4b8; }
+.alert.warning { background: #fff7ea; color: #8a5a12; border: 1px solid #fde4b8; }
+.alert:not(.error):not(.success):not(.warning) { background: #eef2ff; color: #4a5c9c; border: 1px solid #dfe7ff; }
+.fine-print { font-size: 11px; color: #9aa5b8; margin: 14px 0 0; line-height: 1.6; }
+
+.progress-fill[data-status="ok"] { background: #27b9a3; }
+.progress-fill[data-status="warning"] { background: #f0a24a; }
+.progress-fill[data-status="over"] { background: #e05d57; }
+.progress-fill[data-status="unbudgeted"] { background: #c3cbd8; }
+
+.ghost-btn { border: 1px solid #dfe5f0; background: #fff; color: #3658b5; border-radius: 9px; padding: 9px 14px; font-size: 12px; font-weight: 750; display: inline-flex; align-items: center; gap: 7px; }
+.ghost-btn:hover:not(:disabled) { background: #eef2ff; }
+.link-btn { border: 0; background: none; color: #3658b5; font-weight: 700; font-size: 12px; padding: 0 0 0 8px; }
+.icon-btn { border: 0; background: none; color: #a0a9ba; padding: 6px; border-radius: 7px; display: grid; place-items: center; }
+.icon-btn:hover { color: #d0453e; background: #fff1f0; }
+.button-row { display: flex; gap: 10px; align-items: center; margin-top: 20px; }
+.button-row .submit-btn { margin-top: 0; }
+
+.charts-row { margin-top: 20px; }
+.chart-empty { color: #8997ae; font-size: 13px; padding: 40px 0; text-align: center; }
+.donut-wrap { display: flex; align-items: center; gap: 24px; margin-top: 22px; flex-wrap: wrap; }
+.donut { width: 170px; height: 170px; flex-shrink: 0; }
+.donut-label { font-size: 9px; font-weight: 800; letter-spacing: 1.4px; fill: #94a0b5; }
+.donut-value { font-size: 15px; font-weight: 800; fill: #15223d; }
+.legend { list-style: none; padding: 0; margin: 0; flex: 1; min-width: 160px; display: grid; gap: 9px; font-size: 13px; }
+.legend li { display: flex; align-items: center; gap: 9px; }
+.legend li strong { margin-left: auto; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+.line-chart { width: 100%; height: auto; margin-top: 16px; }
+.chart-axis { font-size: 10px; fill: #a0a9ba; }
+.chart-note { font-size: 10px; font-weight: 700; fill: #e05d57; }
+.compare { margin-top: 18px; display: grid; gap: 12px; }
+.compare-legend { font-size: 11px; color: #8793a9; display: flex; align-items: center; gap: 7px; }
+.compare-legend .swatch.before { margin-left: 10px; }
+.swatch.now, .bar.now { background: #3658b5; }
+.swatch.before, .bar.before { background: #c3cdea; }
+.compare-row { display: grid; grid-template-columns: 110px 1fr 80px; gap: 10px; align-items: center; font-size: 12px; }
+.compare-name { color: #34425f; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compare-bars { display: grid; gap: 3px; }
+.bar { height: 8px; border-radius: 4px; min-width: 2px; }
+.compare-value { text-align: right; font-weight: 750; }
+
+.table-panel { margin-top: 20px; }
+.table-scroll { overflow-x: auto; margin-top: 18px; }
+.txn-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.txn-table th { text-align: left; font-size: 10px; letter-spacing: 1.3px; color: #94a0b5; font-weight: 800; padding: 10px 8px; border-bottom: 1px solid #edf0f6; text-transform: uppercase; }
+.txn-table td { padding: 10px 8px; border-bottom: 1px solid #f2f4f9; vertical-align: middle; }
+.txn-table .num { text-align: right; font-weight: 750; white-space: nowrap; }
+.txn-table select { border: 1px solid #e6ebf4; border-radius: 7px; padding: 5px 6px; background: #fff; font-size: 12px; color: #34425f; }
+.merchant { display: flex; align-items: center; gap: 10px; font-weight: 650; }
+.merchant .category-icon { width: 30px; height: 30px; font-size: 14px; border-radius: 8px; }
+.badge { font-size: 10px; font-weight: 800; letter-spacing: .5px; padding: 3px 8px; border-radius: 99px; background: #edf1f6; color: #728095; white-space: nowrap; }
+.badge.plaid { background: #e6efff; color: #3f6bcf; }
+.badge.receipt { background: #e0f8f3; color: #17876f; }
+
+.compact-form .field { margin-top: 14px; }
+.field input { height: 46px; border: 1px solid #dfe5f0; border-radius: 9px; padding: 0 14px; color: #273854; background: #fff; }
+.field input:focus { outline: 2px solid #819aff; }
+
+.dropzone { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; border: 2px dashed #d3dcef; border-radius: 13px; padding: 30px 18px; margin-top: 22px; color: #5b74ce; cursor: pointer; }
+.dropzone:hover { background: #f7f9ff; }
+.dropzone strong { color: #273854; font-size: 14px; overflow-wrap: anywhere; }
+.dropzone span { font-size: 11px; color: #9aa5b8; }
+.dropzone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.receipt-preview { display: block; max-width: 100%; max-height: 320px; margin: 16px auto 0; border-radius: 10px; border: 1px solid #edf0f6; }
