@@ -71,7 +71,7 @@ frontend/             Web app
   server.js           tiny Node server App Service runs: serves the build + /config
   test/               unit + render tests (npm test)
 scripts/              seed-demo-data.mjs: fills the app with sample data
-docs/                 architecture, Azure setup checklist, lab notes
+docs/                 architecture and Azure setup checklist
 .github/workflows/    CI checks and the two deployment pipelines
 ```
 
