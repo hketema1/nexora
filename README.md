@@ -8,6 +8,14 @@ their spending on a dashboard with charts and over-budget alerts. Everything run
 > **Prototype:** a single demo user and sample data only. Bank data comes from Plaid's
 > test bank; never enter real financial information.
 
+## Demo sign-in
+
+Open the web application and use the public sample credentials shown on the sign-in page:
+- Email: `demo@nexora.example`
+- Password: `NexoraDemo2026!`
+
+The frontend stores only a demo-session flag in sessionStorage, so a refresh preserves the demo session and sign-out clears it. This is a UI simulation, not authentication: the backend remains anonymous and all users share the same sample data. Never enter real passwords or financial information.
+
 ## Team
 
 | Member | Role |

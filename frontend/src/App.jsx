@@ -6,6 +6,8 @@ import Dashboard from './components/Dashboard.jsx';
 import Budgets from './components/Budgets.jsx';
 import Transactions from './components/Transactions.jsx';
 import Receipts from './components/Receipts.jsx';
+import SignIn from './components/SignIn.jsx';
+import { hasDemoSession, startDemoSession, endDemoSession } from './demo-auth.mjs';
 
 const VIEWS = [
   { id: 'dashboard', label: 'Dashboard', icon: 'chart', title: 'Spending dashboard' },
@@ -24,6 +26,13 @@ const SERVICES = [
 const TEAM = ['Yerenmy Zelaya', 'Hawareyawe Ketema', 'Abdullah Shirzoi', 'Ehimhen Okojie'];
 
 export default function App() {
+  const [signedIn, setSignedIn] = useState(() => hasDemoSession());
+  function signIn() { startDemoSession(); setSignedIn(true); window.scrollTo(0, 0); }
+  function signOut() { endDemoSession(); setSignedIn(false); window.scrollTo(0, 0); }
+  return signedIn ? <Workspace onSignOut={signOut} /> : <SignIn onSignIn={signIn} />;
+}
+
+function Workspace({ onSignOut }) {
   const [view, setView] = useState('dashboard');
   const [month, setMonth] = useState(currentMonth);
   const [health, setHealth] = useState(null);
@@ -71,7 +80,7 @@ export default function App() {
       <div className="main-area">
         <header className="topbar">
           <span>Personal finance <span className="breadcrumb">/ {current.label}</span></span>
-          <div className="topbar-right"><span className="prototype-label">DEMO USER</span><span className="avatar">NX</span></div>
+          <div className="topbar-right"><span className="prototype-label">DEMO USER</span><span className="avatar">NX</span><button type="button" className="nx-demo-logout" onClick={onSignOut}>Sign out</button></div>
         </header>
 
         <nav className="mobile-nav" aria-label="Main (mobile)">
