@@ -1,16 +1,19 @@
 // ============================================================
 // NEXORA - Cosmos DB access for the budgeting app
 //
-// Uses the same CosmosDBConnection app setting as the counter (db.js),
-// but its own database so the counter's data stays untouched.
+// Uses the CosmosDBConnection app setting, database "nexoradb".
 //
 // Everything lives in ONE container, told apart by a "type" field
-// (budget, transaction, plaidItem, alerts). One container keeps the
+// (profile, budget, transaction, plaidItem, alerts). One container keeps the
 // Cosmos DB bill at the free-tier level: each extra container would
 // reserve its own throughput.
 //
-// This prototype has a single demo user. Every document still carries a
-// userId (the partition key) so real accounts can be added later.
+// Every user has their own data. Each document carries the owner's userId
+// (from their verified sign-in token), and userId is the partition key, so
+// every read, write and delete below only ever reaches ONE user's partition:
+//     const db = store.forUser(user.userId);
+//     db.list("transaction", ["2026-12"]);   // only this user's
+//     db.remove("txn-...");                  // 404 for anyone else's id
 // ============================================================
 
 const { CosmosClient } = require("@azure/cosmos");
@@ -18,7 +21,7 @@ const { HttpError } = require("./http");
 
 const DATABASE_NAME = "nexoradb";
 const CONTAINER_NAME = "items";
-const USER_ID = "demo-user";
+const USER_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 let containerPromise = null;
 
@@ -46,57 +49,95 @@ function items() {
   return containerPromise;
 }
 
-// All documents of one type, optionally only for one or more months.
-async function list(type, months) {
-  const container = await items();
-  const parameters = [
-    { name: "@userId", value: USER_ID },
-    { name: "@type", value: type },
-  ];
-  let query = "SELECT * FROM c WHERE c.userId = @userId AND c.type = @type";
-  if (months && months.length) {
-    query += " AND ARRAY_CONTAINS(@months, c.month)";
-    parameters.push({ name: "@months", value: months });
+// Tests swap in an in-memory container.
+function useContainerForTests(container) {
+  containerPromise = Promise.resolve(container);
+}
+
+function checkUserId(userId) {
+  if (typeof userId !== "string" || !USER_ID_RE.test(userId)) {
+    throw new Error("store.forUser needs the signed-in user's id");
   }
-  const { resources } = await container.items.query({ query, parameters }).fetchAll();
-  return resources.map(clean);
+  return userId;
 }
 
-async function get(id) {
+// All data access goes through this: the userId is fixed here and cannot be
+// changed by a document's contents.
+function forUser(userId) {
+  checkUserId(userId);
+  return {
+    userId,
+
+    // All of this user's documents of one type, optionally for some months.
+    async list(type, months) {
+      const container = await items();
+      const parameters = [
+        { name: "@userId", value: userId },
+        { name: "@type", value: type },
+      ];
+      let query = "SELECT * FROM c WHERE c.userId = @userId AND c.type = @type";
+      if (months && months.length) {
+        query += " AND ARRAY_CONTAINS(@months, c.month)";
+        parameters.push({ name: "@months", value: months });
+      }
+      const { resources } = await container.items
+        .query({ query, parameters }, { partitionKey: userId })
+        .fetchAll();
+      return resources.map(clean);
+    },
+
+    async get(id) {
+      const container = await items();
+      try {
+        const { resource } = await container.item(id, userId).read();
+        return resource ? clean(resource) : null;
+      } catch (error) {
+        if (error.code === 404) return null;
+        throw error;
+      }
+    },
+
+    async save(doc) {
+      const container = await items();
+      // userId is written last so a document can never be saved for someone else.
+      const { resource } = await container.items.upsert({ ...doc, userId });
+      return clean(resource);
+    },
+
+    async remove(id) {
+      const container = await items();
+      try {
+        await container.item(id, userId).delete();
+        return true;
+      } catch (error) {
+        if (error.code === 404) return false;
+        throw error;
+      }
+    },
+  };
+}
+
+// Everyone who has signed in at least once (they get a "profile" document
+// on first sign-in). Used only by the daily timer, which has no caller.
+async function listUserIds() {
   const container = await items();
-  try {
-    const { resource } = await container.item(id, USER_ID).read();
-    return resource ? clean(resource) : null;
-  } catch (error) {
-    if (error.code === 404) return null;
-    throw error;
-  }
+  const { resources } = await container.items
+    .query({
+      query: "SELECT VALUE c.userId FROM c WHERE c.type = @type",
+      parameters: [{ name: "@type", value: "profile" }],
+    })
+    .fetchAll();
+  return [...new Set(resources)].filter((id) => typeof id === "string" && USER_ID_RE.test(id));
 }
 
-async function save(doc) {
-  const container = await items();
-  const { resource } = await container.items.upsert({ ...doc, userId: USER_ID });
-  return clean(resource);
-}
-
-async function remove(id) {
-  const container = await items();
-  try {
-    await container.item(id, USER_ID).delete();
-    return true;
-  } catch (error) {
-    if (error.code === 404) return false;
-    throw error;
-  }
-}
-
-// Hide Cosmos DB's own bookkeeping fields (_rid, _etag, ...) from the API.
+// Hide Cosmos DB's own bookkeeping fields (_rid, _etag, ...) and the owner id
+// from the API.
 function clean(doc) {
   const out = {};
   for (const [key, value] of Object.entries(doc)) {
-    if (!key.startsWith("_")) out[key] = value;
+    if (!key.startsWith("_") && key !== "userId") out[key] = value;
   }
   return out;
 }
 
-module.exports = { list, get, save, remove, USER_ID };
+module.exports = { forUser, listUserIds, useContainerForTests };

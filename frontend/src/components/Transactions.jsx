@@ -47,7 +47,20 @@ export default function Transactions({ month }) {
   }
 
   async function openReceipt(txn) {
-    window.open(await api.receiptUrl(txn.receiptBlob), '_blank', 'noopener');
+    // Open the tab right away (browsers block tabs opened after a wait),
+    // then show the receipt in it once it has downloaded.
+    const tab = window.open('', '_blank');
+    try {
+      const url = await api.receiptObjectUrl(txn.receiptBlob);
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = url;
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (error) {
+      if (tab) tab.close();
+      setMessage({ type: 'error', text: error.message });
+    }
   }
 
   const list = transactions.data || [];

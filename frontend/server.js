@@ -1,7 +1,9 @@
 // ============================================================
 // NEXORA web server (based on the INST347 counter starter)
 // App Service runs "npm start", which runs this file.
-//   /config   -> tells the page where the API is (from the API_BASE app setting)
+//   /config   -> tells the page where the API is (API_BASE app setting) and
+//                which sign-in tenant to use (AUTH_TENANT_SUBDOMAIN,
+//                AUTH_TENANT_ID, AUTH_CLIENT_ID: public ids, not secrets)
 //   /assets/* -> the built React app (made by `npm run build` into dist/)
 //   anything else -> dist/index.html, so the React app can load
 // No packages needed - it only uses what comes with Node.js.
@@ -58,7 +60,12 @@ http
     // not in the code, so each copy of the app can point at its own API.
     if (urlPath === "/config") {
       response.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-cache" });
-      response.end(JSON.stringify({ apiBase: process.env.API_BASE || "" }));
+      response.end(JSON.stringify({
+        apiBase: process.env.API_BASE || "",
+        authTenantSubdomain: process.env.AUTH_TENANT_SUBDOMAIN || "",
+        authTenantId: process.env.AUTH_TENANT_ID || "",
+        authClientId: process.env.AUTH_CLIENT_ID || "",
+      }));
       return;
     }
 

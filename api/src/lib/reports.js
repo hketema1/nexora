@@ -1,17 +1,17 @@
 // ============================================================
 // NEXORA - loads a month's data from Cosmos DB and runs the budget math.
 // Used by the summary endpoint and by the daily scheduled check.
+// `db` is one user's data: store.forUser(userId).
 // ============================================================
 
-const store = require("./store");
 const { summarize, buildAlerts } = require("./summary");
 const { previousMonth } = require("./validate");
 
-async function monthSummary(month) {
+async function monthSummary(db, month) {
   const prev = previousMonth(month);
   const [budgets, transactions] = await Promise.all([
-    store.list("budget", [month]),
-    store.list("transaction", [month, prev]),
+    db.list("budget", [month]),
+    db.list("transaction", [month, prev]),
   ]);
   return summarize(
     month,
@@ -23,9 +23,9 @@ async function monthSummary(month) {
 
 // Checks the month's budgets and saves the result, so the dashboard can
 // show what the last scheduled run found.
-async function runBudgetCheck(month, trigger, plaidResult) {
-  const summary = await monthSummary(month);
-  return store.save({
+async function runBudgetCheck(db, month, trigger, plaidResult) {
+  const summary = await monthSummary(db, month);
+  return db.save({
     id: "alerts-latest",
     type: "alerts",
     month,

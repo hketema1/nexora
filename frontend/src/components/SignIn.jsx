@@ -1,21 +1,28 @@
 import React, { useState } from 'react';
-import { DEMO_EMAIL, DEMO_PASSWORD, validDemoCredentials } from '../demo-auth.mjs';
 import './SignIn.css';
 
-export default function SignIn({ onSignIn }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [visible, setVisible] = useState(false);
-  const [error, setError] = useState('');
-  function submit(event) {
-    event.preventDefault();
-    if (!validDemoCredentials(email, password)) {
-      setError('Incorrect demo email or password. Please use the sample credentials below.');
-      return;
+// The landing page. "Sign in" and "Create account" go to NEXORA's secure
+// sign-in page (Microsoft Entra External ID), which checks passwords and
+// verifies new emails. NEXORA itself never sees a password.
+export default function SignIn({ configured, error, onSignIn, onRegister }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState('');
+
+  async function go(action) {
+    setBusy(true);
+    setFailed('');
+    try {
+      await action(); // leaves the page on success
+    } catch (e) {
+      setFailed(e.message || 'Could not open the sign-in page.');
+      setBusy(false);
     }
-    setError('');
-    onSignIn();
   }
+
+  const message = !configured
+    ? 'Sign-in is not set up yet: the web app needs the AUTH_TENANT_SUBDOMAIN, AUTH_TENANT_ID and AUTH_CLIENT_ID settings.'
+    : failed || error;
+
   return (
     <main className="nx-login">
       <section className="nx-login-brand">
@@ -29,25 +36,18 @@ export default function SignIn({ onSignIn }) {
       <section className="nx-login-panel">
         <div className="nx-login-card">
           <p className="nx-login-eyebrow">YOUR FINANCIAL WORKSPACE</p>
-          <h2>Welcome back<span>.</span></h2>
-          <p className="nx-login-muted">Sign in to explore the Nexora demo.</p>
-          <form onSubmit={submit}>
-            <label htmlFor="demo-email">Email address</label>
-            <input id="demo-email" type="email" required value={email} onChange={e => { setEmail(e.target.value); setError(''); }} placeholder="demo@nexora.example" autoComplete="off" />
-            <label htmlFor="demo-password">Demo password</label>
-            <div className="nx-login-password">
-              <input id="demo-password" type={visible ? 'text' : 'password'} required value={password} onChange={e => { setPassword(e.target.value); setError(''); }} autoComplete="off" />
-              <button type="button" aria-pressed={visible} onClick={() => setVisible(v => !v)}>{visible ? 'Hide' : 'Show'}</button>
-            </div>
-            {error && <p className="nx-login-error" role="alert">{error}</p>}
-            <button type="submit" className="nx-login-submit">Sign in to demo</button>
-          </form>
-          <div className="nx-login-note"><strong>Classroom demo · sample data only</strong>
-            <p>This is a simulated login, not secure authentication. Never enter real credentials or financial information.</p>
-            <p>Email: {DEMO_EMAIL}<br />Password: {DEMO_PASSWORD}</p>
-            <button type="button" className="nx-login-fill" onClick={() => { setEmail(DEMO_EMAIL); setPassword(DEMO_PASSWORD); setError(''); }}>Use demo credentials</button>
+          <h2>Welcome<span>.</span></h2>
+          <p className="nx-login-muted">Sign in to your own private NEXORA account, or create one with your email.</p>
+          <div className="nx-login-actions">
+            <button type="button" className="nx-login-submit" disabled={!configured || busy} onClick={() => go(onSignIn)}>Sign in</button>
+            <button type="button" className="nx-login-register" disabled={!configured || busy} onClick={() => go(onRegister)}>Create account</button>
           </div>
-          <p className="nx-login-foot">Powered by Microsoft Azure</p>
+          {message && <p className="nx-login-error" role="alert">{message}</p>}
+          <div className="nx-login-note"><strong>How your account works</strong>
+            <p>New accounts confirm their email with a one-time code and choose a password that meets the security rules. Forgot your password? Choose "Sign in", then "Forgot password?".</p>
+            <p>Every account has its own budgets, transactions and receipts. Nobody else can see or change them. This is a class project: do not enter real financial information.</p>
+          </div>
+          <p className="nx-login-foot">Secured by Microsoft Entra External ID</p>
         </div>
       </section>
     </main>

@@ -7,9 +7,14 @@
 // Flow: create a sandbox bank login -> exchange it for an access token
 // (kept in Cosmos DB) -> /transactions/sync pulls new transactions, and a
 // saved cursor means each run only fetches what changed since the last one.
+//
+// Each user has their own sandbox bank connection ("plaid-item" document in
+// their own partition). The functions below take that user's `db`
+// (store.forUser(userId)), so one user's import never touches another's data.
+// Note: Plaid's sandbox test bank returns the same sample transactions to
+// everyone; real per-person bank data would need Plaid Link + production keys.
 // ============================================================
 
-const store = require("./store");
 const { toTransaction } = require("./plaid-map");
 
 const BASE_URL = "https://sandbox.plaid.com";
@@ -38,15 +43,15 @@ async function plaid(path, body) {
 }
 
 // Creates the sandbox bank connection once and remembers it.
-async function getOrCreateItem() {
-  const existing = await store.get(ITEM_ID);
+async function getOrCreateItem(db) {
+  const existing = await db.get(ITEM_ID);
   if (existing) return existing;
   const { public_token } = await plaid("/sandbox/public_token/create", {
     institution_id: SANDBOX_BANK,
     initial_products: ["transactions"],
   });
   const { access_token, item_id } = await plaid("/item/public_token/exchange", { public_token });
-  return store.save({
+  return db.save({
     id: ITEM_ID,
     type: "plaidItem",
     accessToken: access_token, // sandbox-only token; never sent to the browser
@@ -56,8 +61,8 @@ async function getOrCreateItem() {
   });
 }
 
-async function syncTransactions() {
-  const item = await getOrCreateItem();
+async function syncTransactions(db) {
+  const item = await getOrCreateItem(db);
   let cursor = item.cursor;
   const added = [];
   const removed = [];
@@ -91,14 +96,14 @@ async function syncTransactions() {
       continue;
     }
     // Keep a category the user changed by hand.
-    const previous = await store.get(doc.id);
+    const previous = await db.get(doc.id);
     if (previous) doc.category = previous.category;
-    await store.save(doc);
+    await db.save(doc);
     imported++;
   }
-  for (const r of removed) await store.remove("plaid-" + r.transaction_id);
+  for (const r of removed) await db.remove("plaid-" + r.transaction_id);
 
-  await store.save({ ...item, cursor, lastSyncAt: new Date().toISOString() });
+  await db.save({ ...item, cursor, lastSyncAt: new Date().toISOString() });
   return { imported, skipped, removed: removed.length };
 }
 

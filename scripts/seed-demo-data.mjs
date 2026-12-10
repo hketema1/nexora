@@ -4,9 +4,14 @@
 // Creates budgets for this month and sample transactions for this month
 // and last month (so the "vs. last month" chart has something to show).
 //
+// The data goes into ONE account: the one whose sign-in token you give.
+// To get it: sign in to the website, open the browser's developer tools ->
+// Network, click any request to /api/..., and copy the long value after
+// "Authorization: Bearer ". It is valid for about an hour. Keep it private.
+//
 // Usage:
-//   node scripts/seed-demo-data.mjs https://<your-function-app>.azurewebsites.net/api
-//   node scripts/seed-demo-data.mjs http://127.0.0.1:7071/api      (local)
+//   NEXORA_TOKEN=<token> node scripts/seed-demo-data.mjs https://<your-function-app>.azurewebsites.net/api
+//   NEXORA_TOKEN=<token> node scripts/seed-demo-data.mjs http://localhost:7071/api      (local)
 //
 // Safe to run more than once: budgets are replaced, not duplicated.
 // Transactions are added each time, so run it once per fresh database.
@@ -15,6 +20,11 @@
 const apiBase = (process.argv[2] || process.env.API_BASE || '').replace(/\/+$/, '');
 if (!apiBase) {
   console.error('Give the API address, e.g.: node scripts/seed-demo-data.mjs https://<app>.azurewebsites.net/api');
+  process.exit(1);
+}
+const token = (process.env.NEXORA_TOKEN || '').trim();
+if (!token) {
+  console.error('Set NEXORA_TOKEN to your sign-in token (see the comment at the top of this file).');
   process.exit(1);
 }
 
@@ -51,7 +61,7 @@ const sample = [
 async function call(path, body) {
   const response = await fetch(apiBase + path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
     body: JSON.stringify(body),
   });
   if (!response.ok) {

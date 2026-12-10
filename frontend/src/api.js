@@ -1,34 +1,39 @@
 // Talks to the NEXORA Azure Functions API.
 //
-// Where is the API? Same idea as the instructor's counter page: the web
-// server's /config endpoint returns the API_BASE app setting, so the address
-// lives in Azure, not in the code. During local development /config does not
-// exist and Vite proxies /api to the local Functions host instead.
+// Where is the API? The web server's /config endpoint returns the API_BASE
+// app setting (see config.js). During local development Vite proxies /api to
+// the local Functions host instead.
+//
+// Every call except /health carries the signed-in user's access token. The
+// API reads the user's id from that token, so each person only ever gets
+// their own data back.
 
-let apiBasePromise = null;
+import { getConfig } from './config.js';
+import { getAccessToken } from './auth.js';
 
-function apiBase() {
-  if (!apiBasePromise) {
-    apiBasePromise = fetch('/config')
-      .then((response) => (response.ok ? response.json() : {}))
-      .catch(() => ({}))
-      .then((config) => (config.apiBase || import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, ''));
-  }
-  return apiBasePromise;
+async function apiBase() {
+  return (await getConfig()).apiBase;
 }
 
-async function request(path, options = {}) {
+async function send(path, options = {}, signedIn = true) {
   const base = await apiBase();
+  const headers = { Accept: 'application/json', ...options.headers };
+  if (signedIn) headers.Authorization = 'Bearer ' + (await getAccessToken());
   let response;
   try {
-    response = await fetch(base + path, {
-      ...options,
-      headers: { Accept: 'application/json', ...options.headers },
-    });
+    response = await fetch(base + path, { ...options, headers });
   } catch {
     throw new Error('Cannot reach the NEXORA API at ' + base +
       '. Check the API_BASE setting on the Web App and CORS on the Function App.');
   }
+  if (response.status === 401) {
+    throw new Error('Your sign-in has expired or is not valid. Please sign out and sign in again.');
+  }
+  return response;
+}
+
+async function request(path, options = {}, signedIn = true) {
+  const response = await send(path, options, signedIn);
   if (response.status === 204) return null;
 
   let body = null;
@@ -51,7 +56,8 @@ const json = (method, body) => ({
 const q = (month) => '?month=' + encodeURIComponent(month);
 
 export const api = {
-  health: () => request('/health'),
+  health: () => request('/health', {}, false),
+  me: () => request('/me'),
   summary: (month) => request('/summary' + q(month)),
   alerts: () => request('/alerts'),
   runAlerts: () => request('/alerts/run', { method: 'POST' }),
@@ -70,12 +76,14 @@ export const api = {
     headers: { 'Content-Type': file.type },
     body: file,
   }),
-  receiptUrl: async (blobName) => (await apiBase()) + '/receipts/' + blobName,
+  // Receipt images also need the token, so they are fetched here and shown
+  // from a temporary in-browser copy.
+  receiptObjectUrl: async (blobName) => {
+    const response = await send('/receipts/' + blobName);
+    if (!response.ok) throw new Error('Could not load the receipt (HTTP ' + response.status + ').');
+    return URL.createObjectURL(await response.blob());
+  },
 
   plaidStatus: () => request('/plaid/status'),
   plaidImport: () => request('/plaid/import', { method: 'POST' }),
-
-  // The instructor's counter, kept as a page-visit counter.
-  countVisit: () => request('/addOne', { method: 'POST' }),
-  visits: () => request('/getCount'),
 };

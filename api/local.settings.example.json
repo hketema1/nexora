@@ -4,6 +4,9 @@
     "AzureWebJobsStorage": "UseDevelopmentStorage=true",
     "FUNCTIONS_WORKER_RUNTIME": "node",
     "CosmosDBConnection": "",
+    "AUTH_TENANT_SUBDOMAIN": "",
+    "AUTH_TENANT_ID": "",
+    "AUTH_CLIENT_ID": "",
     "STORAGE_CONNECTION": "",
     "DOCINTEL_ENDPOINT": "",
     "DOCINTEL_KEY": "",
@@ -11,6 +14,6 @@
     "PLAID_SECRET": ""
   },
   "Host": {
-    "CORS": "http://127.0.0.1:5173"
+    "CORS": "http://localhost:5173"
   }
 }

@@ -5,16 +5,22 @@ NEXORA helps young adults see where their money goes. Users set monthly limits p
 category, import transactions from a (sandbox) bank account, scan receipts with AI, and follow
 their spending on a dashboard with charts and over-budget alerts. Everything runs on Microsoft Azure.
 
-> **Prototype:** a single demo user and sample data only. Bank data comes from Plaid's
-> test bank; never enter real financial information.
+> **Class project:** bank data comes from Plaid's test bank; never enter real financial information.
 
-## Demo sign-in
+## Accounts and sign-in
 
-Open the web application and use the public sample credentials shown on the sign-in page:
-- Email: `demo@nexora.example`
-- Password: `NexoraDemo2026!`
+Each person creates their own account with **Create account** on the landing page. Accounts are
+handled by **Microsoft Entra External ID**: the user's email is verified with a one-time code,
+passwords must meet strength rules, and "Forgot password?" works. NEXORA never sees or stores a
+password.
 
-The frontend stores only a demo-session flag in sessionStorage, so a refresh preserves the demo session and sign-out clears it. This is a UI simulation, not authentication: the backend remains anonymous and all users share the same sample data. Never enter real passwords or financial information.
+After sign-in the website sends an access token with every API call. The API checks the token's
+signature, tenant, audience and expiry, then reads the user's id from it. All of that user's data
+(budgets, transactions, alerts, Plaid connection) is stored under that id, which is the Cosmos DB
+partition key. Receipts go in that user's own Blob Storage folder. One user can't see, change or
+delete another user's data, even by guessing an id.
+
+Setup steps for the tenant are in [docs/azure-setup.md](docs/azure-setup.md#0-sign-in-microsoft-entra-external-id-do-this-first).
 
 ## Team
 
@@ -43,9 +49,10 @@ The frontend stores only a demo-session flag in sessionStorage, so a refresh pre
 ```mermaid
 flowchart LR
   U[User's browser] -->|HTTPS| W["App Service: nexora-webapp<br/>Node server.js + React build"]
-  W -->|"/config returns API_BASE"| U
-  U -->|"REST /api/*"| F["Azure Functions: nexora-api-group10<br/>Node 22"]
-  F --> C[("Cosmos DB: nexoraapp<br/>budgets, transactions, alerts")]
+  W -->|"/config returns API_BASE + sign-in ids"| U
+  U <-->|"register / sign in"| E["Entra External ID<br/>accounts, email codes, passwords"]
+  U -->|"REST /api/* + access token"| F["Azure Functions: nexora-api-group10<br/>Node 22, checks every token"]
+  F --> C[("Cosmos DB: nexoraapp<br/>per-user budgets, transactions, alerts")]
   F --> B[("Blob Storage<br/>receipts container")]
   F --> D["AI Document Intelligence<br/>prebuilt receipt model"]
   F --> P["Plaid Sandbox API"]
@@ -62,6 +69,7 @@ flowchart LR
 | User interface | React dashboard served by Azure App Service (`frontend/`) |
 | Automation | GitHub Actions CI/CD (tests, build, deploy) plus a daily timer Function, and a demo-data script |
 | Additional tools | Plaid Sandbox API (bank transactions) and Azure AI Document Intelligence (receipt reading) |
+| Identity | Microsoft Entra External ID: per-user accounts, email verification, password rules |
 | Secrets | Only in Azure app settings and GitHub secrets, never in the code |
 
 More detail, including why each service was chosen and how this differs from the proposal, is in
@@ -83,8 +91,9 @@ docs/                 architecture and Azure setup checklist
 .github/workflows/    CI checks and the two deployment pipelines
 ```
 
-The instructor's Week 11 counter starter is the foundation. Its `getCount` and `addOne`
-functions still run, and the dashboard uses them as a visit counter in the sidebar.
+The instructor's Week 11 counter starter is the foundation (its deployment pipeline, `server.js`
+and `/config` pattern). Its single shared `getCount`/`addOne` counter was removed when the app
+became multi-user.
 
 ## Running it locally
 
@@ -100,24 +109,29 @@ npm install
 npm start                                             # runs on http://127.0.0.1:7071/api
 ```
 
-At minimum, `CosmosDBConnection` must be set. Without the other settings, the app still runs
-and says which features are not configured.
+At minimum, `CosmosDBConnection` and the three `AUTH_*` sign-in settings must be set. Without the
+other settings, the app still runs and says which features are not configured.
 
 **2. Frontend** (terminal 2)
 
 ```bash
 cd frontend
+cp .env.example .env.local                            # then fill in the three sign-in values
 npm install
-npm run dev                                           # open http://127.0.0.1:5173
+npm run dev                                           # open http://localhost:5173
 ```
 
-Vite forwards `/api` to the local Functions host, so no extra setup is needed.
+Vite forwards `/api` to the local Functions host. Use `localhost`, not `127.0.0.1`: only
+`localhost` is registered as a sign-in address.
 
 **3. Sample data (optional)**
 
 ```bash
-node scripts/seed-demo-data.mjs http://127.0.0.1:7071/api
+NEXORA_TOKEN=<your access token> node scripts/seed-demo-data.mjs http://localhost:7071/api
 ```
+
+The data goes into the account the token belongs to. The top of the script explains how to copy
+your token from the browser.
 
 **Tests**: run `npm test` in `api/` and in `frontend/`. They need no Azure account.
 

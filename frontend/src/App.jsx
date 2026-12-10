@@ -7,7 +7,6 @@ import Budgets from './components/Budgets.jsx';
 import Transactions from './components/Transactions.jsx';
 import Receipts from './components/Receipts.jsx';
 import SignIn from './components/SignIn.jsx';
-import { hasDemoSession, startDemoSession, endDemoSession } from './demo-auth.mjs';
 
 const VIEWS = [
   { id: 'dashboard', label: 'Dashboard', icon: 'chart', title: 'Spending dashboard' },
@@ -17,6 +16,7 @@ const VIEWS = [
 ];
 
 const SERVICES = [
+  ['signIn', 'Entra External ID'],
   ['database', 'Cosmos DB'],
   ['receiptStorage', 'Blob Storage'],
   ['receiptAI', 'Document Intelligence'],
@@ -25,26 +25,31 @@ const SERVICES = [
 
 const TEAM = ['Yerenmy Zelaya', 'Hawareyawe Ketema', 'Abdullah Shirzoi', 'Ehimhen Okojie'];
 
-export default function App() {
-  const [signedIn, setSignedIn] = useState(() => hasDemoSession());
-  function signIn() { startDemoSession(); setSignedIn(true); window.scrollTo(0, 0); }
-  function signOut() { endDemoSession(); setSignedIn(false); window.scrollTo(0, 0); }
-  return signedIn ? <Workspace onSignOut={signOut} /> : <SignIn onSignIn={signIn} />;
+// `auth` comes from initAuth() in auth.js (see main.jsx):
+//   { configured, account, error }. No account means nobody is signed in.
+export default function App({ auth = { configured: false, account: null, error: null }, onSignIn, onRegister, onSignOut }) {
+  if (!auth.account) {
+    return <SignIn configured={auth.configured} error={auth.error} onSignIn={onSignIn} onRegister={onRegister} />;
+  }
+  return <Workspace account={auth.account} onSignOut={onSignOut} />;
 }
 
-function Workspace({ onSignOut }) {
+function initials(name) {
+  const letters = (name || '').split('@')[0].split(/[^A-Za-z0-9]+/).filter(Boolean).map((part) => part[0]);
+  return (letters.slice(0, 2).join('') || 'NX').toUpperCase();
+}
+
+function Workspace({ account, onSignOut }) {
   const [view, setView] = useState('dashboard');
   const [month, setMonth] = useState(currentMonth);
   const [health, setHealth] = useState(null);
-  const [visits, setVisits] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const email = (profile && profile.email) || account.username || '';
 
   useEffect(() => {
     api.health().then(setHealth).catch(() => setHealth({ status: 'down' }));
-    // The instructor's counter: count one visit per browser session.
-    const counted = sessionStorage.getItem('nexora-visit-counted');
-    (counted ? api.visits() : api.countVisit())
-      .then((data) => { setVisits(data.count); sessionStorage.setItem('nexora-visit-counted', '1'); })
-      .catch(() => setVisits(null));
+    // Creates this user's profile on their first sign-in.
+    api.me().then(setProfile).catch(() => setProfile(null));
   }, []);
 
   const current = VIEWS.find((v) => v.id === view);
@@ -73,14 +78,13 @@ function Workspace({ onSignOut }) {
               ))}
             </ul>
           )}
-          {visits !== null && <p>{visits} dashboard visits</p>}
         </div>
       </aside>
 
       <div className="main-area">
         <header className="topbar">
           <span>Personal finance <span className="breadcrumb">/ {current.label}</span></span>
-          <div className="topbar-right"><span className="prototype-label">DEMO USER</span><span className="avatar">NX</span><button type="button" className="nx-demo-logout" onClick={onSignOut}>Sign out</button></div>
+          <div className="topbar-right"><span className="prototype-label" title="Signed in as">{email}</span><span className="avatar" aria-hidden="true">{initials(email || account.name)}</span><button type="button" className="nx-demo-logout" onClick={onSignOut}>Sign out</button></div>
         </header>
 
         <nav className="mobile-nav" aria-label="Main (mobile)">
@@ -107,7 +111,7 @@ function Workspace({ onSignOut }) {
 
           <div className="prototype-warning" role="note">
             <Icon name="shield" size={19} />
-            <span><strong>Prototype:</strong> single demo user with sample data only. Bank data comes from Plaid's test bank; do not enter real financial information.</span>
+            <span><strong>Your private workspace:</strong> only you can see the budgets, transactions and receipts in this account. Bank data comes from Plaid's test bank; do not enter real financial information.</span>
           </div>
 
           {view === 'dashboard' && <Dashboard month={month} goTo={goTo} />}

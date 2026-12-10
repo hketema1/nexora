@@ -11,15 +11,15 @@
 .nx-login-card h2{font-size:32px;line-height:1.15;margin:12px 0 8px}
 .nx-login-card h2 span{color:#526de0}
 .nx-login-muted,.nx-login-foot{color:#63728b;font-size:14px}
-.nx-login-card form{display:grid;gap:10px;margin:24px 0}
-.nx-login-card label{font-size:13px;font-weight:700;margin-top:6px}
-.nx-login-card input{width:100%;min-width:0;box-sizing:border-box;border:1px solid #c9d2e2;border-radius:8px;background:white;color:#14213c;padding:12px;font:inherit}
-.nx-login-password{display:flex;gap:8px;align-items:center}
-.nx-login-password button,.nx-login-fill,.nx-demo-logout{border:1px solid #c9d2e2;border-radius:7px;background:white;color:#203a79;font:inherit;font-size:13px;padding:9px 12px;cursor:pointer;white-space:nowrap}
+.nx-demo-logout{border:1px solid #c9d2e2;border-radius:7px;background:white;color:#203a79;font:inherit;font-size:13px;padding:9px 12px;cursor:pointer;white-space:nowrap}
 .nx-login-submit{background:#263f80;color:white;border:0;border-radius:8px;padding:13px;font:inherit;font-weight:700;cursor:pointer;margin-top:6px}
-.nx-login button:focus-visible,.nx-login input:focus-visible,.nx-demo-logout:focus-visible{outline:3px solid #718df1;outline-offset:2px}
+.nx-login button:focus-visible,.nx-demo-logout:focus-visible{outline:3px solid #718df1;outline-offset:2px}
 .nx-login-error{color:#a91b26;font-size:13px;margin:0}
 .nx-login-note{background:#eef2fc;color:#35466c;border-radius:9px;padding:14px;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
 .nx-login-note p{margin:8px 0}
 .nx-login-foot{text-align:center;font-size:12px;margin:20px 0 0}
 @media(max-width:700px){.nx-login{grid-template-columns:1fr}.nx-login-brand{padding:24px;gap:18px}.nx-login-brand h1{font-size:32px;margin:8px 0}.nx-login-brand small{display:none}.nx-login-panel{padding:20px 14px}.nx-demo-logout{padding:6px 8px}}
+.nx-login-actions{display:grid;gap:10px;margin:24px 0 16px}
+.nx-login-register{background:white;color:#263f80;border:1px solid #263f80;border-radius:8px;padding:12px;font:inherit;font-weight:700;cursor:pointer}
+.nx-login-submit:disabled,.nx-login-register:disabled{opacity:.55;cursor:not-allowed}
+.nx-login-error{margin:0 0 16px}
