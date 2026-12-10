@@ -76,7 +76,7 @@ Plaid Sandbox, GitHub Actions) are unchanged.
 - The Plaid access token is stored server-side (Cosmos DB) and never sent to the browser.
 - All input is validated server-side (months, dates, whole-cent amounts, known categories, receipt
   file type and size ≤ 4 MB, receipt names checked against a strict pattern).
-- **Known prototype limits:** no user login (single demo user), and the API accepts anonymous requests. CORS only limits
+- **Known prototype limits:** frontend-only simulated sign-in using public demo credentials (single demo user), and the API accepts anonymous requests. The session flag is not an authorization mechanism. CORS only limits
   which websites can call it from a browser. A production version would add Microsoft Entra ID sign-in and
   per-user `userId` values (the data model already supports this).
 
