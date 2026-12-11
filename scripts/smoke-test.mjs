@@ -1,4 +1,3 @@
-
 import assert from "node:assert/strict";
 
 const WEB_URL =
@@ -80,6 +79,25 @@ async function smokeTest() {
   );
 
   console.log("PASS: Unauthenticated access is rejected");
+
+  // Test 7: Backend service readiness
+  if (process.env.CHECK_READINESS === "true") {
+    const readinessResponse = await fetch(`${API_URL}/readiness`, {
+      signal: AbortSignal.timeout(30000),
+    });
+
+    assert.equal(
+      readinessResponse.status,
+      200,
+      "Backend services are not ready"
+    );
+
+    const readiness = await readinessResponse.json();
+    assert.equal(readiness.status, "ready");
+
+    console.log("PASS: Backend services are ready");
+  }
+
   console.log("All post-deployment smoke tests passed.");
 }
 

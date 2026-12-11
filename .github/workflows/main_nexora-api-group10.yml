@@ -1,4 +1,3 @@
-
 name: Build and deploy Node.js project to Azure Function App - nexora-api-group10
 
 on:
@@ -92,4 +91,6 @@ jobs:
           node-version: '22.x'
 
       - name: Run smoke tests
+        env:
+          CHECK_READINESS: 'true'
         run: node scripts/smoke-test.mjs
